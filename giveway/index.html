@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Instagram Giveaway — Demo</title>
+<style>
+  :root{
+    --bg:#fff;
+    --ig-start:#feda75;
+    --ig-mid:#d62976;
+    --ig-end:#4f5bd5;
+    --accent:#e1306c;
+    --muted:#8b97a6;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#fff,#fbfbfd);color:#0b1220}
+  .wrap{max-width:420px;margin:12px auto;padding:12px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;font-weight:700}
+  .logo{font-family:"Brush Script MT",cursive;color:var(--accent);font-size:22px;text-align:center}
+  .hint{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
+
+  /* shared card style */
+  .card{background:var(--card);border-radius:14px;padding:14px;border:1px solid #eef1f3;box-shadow:0 8px 30px rgba(13,18,28,0.04);}
+
+  /* Screen 1 */
+  #screen1 .collage{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+  .tile{width:96px;height:96px;border-radius:10px;background:linear-gradient(135deg,#f3f4f6,#ede9fe);box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+  .input-row{display:flex;gap:8px;margin-top:12px}
+  .input-row input{flex:1;padding:12px;border-radius:10px;border:1px solid #e6e6e9;font-size:14px}
+  .btn{padding:12px 14px;border-radius:12px;border:0;cursor:pointer;font-weight:800}
+  .btn.primary{background:linear-gradient(90deg,var(--ig-start),var(--ig-mid));color:white}
+  .btn.ghost{background:#fff;border:1px solid #eee;color:#333}
+  .center{text-align:center}
+
+  /* Screen 2 settings */
+  .post-preview{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .post-preview img{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#f3f4f6}
+  .meta h3{margin:0;font-size:16px}
+  .meta p{margin:6px 0;color:var(--muted);font-size:13px}
+  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+  .counter{display:flex;align-items:center;gap:8px}
+  .count-btn{width:36px;height:36px;border-radius:8px;border:0;background:#ffffff;box-shadow:0 4px 14px rgba(2,6,23,0.06);cursor:pointer;font-weight:800}
+  .count-value{min-width:28px;text-align:center;font-weight:800}
+  .toggle{position:relative;width:46px;height:28px;border-radius:20px;background:#eee;cursor:pointer}
+  .toggle > span{position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:white;transition:all .18s}
+  .toggle.on{background:linear-gradient(90deg,#34d399,#10b981)}
+  .toggle.on > span{transform:translateX(18px)}
+  .next-btn{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(90deg,#f58529,#dd2a7b);color:white;font-size:15px;margin-top:12px;font-weight:800}
+
+  /* Loading screen */
+  #loadingScreen{display:none;border-radius:12px;overflow:hidden;padding:0}
+  .loading-wrap{height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#f58529,#d62976 50%,#4f5bd5);color:white;text-align:center;padding:40px}
+  .progress-circle{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,0.06);box-shadow:inset 0 4px 12px rgba(0,0,0,0.12)}
+  .progress-percent{font-size:28px;font-weight:800}
+  .loading-text{margin-top:12px;font-size:16px;opacity:0.95}
+  .start-give-btn{margin-top:26px;padding:12px 18px;border-radius:12px;background:#e53935;color:white;font-weight:800;border:0}
+
+  /* Countdown screen */
+  #countdownScreen{display:none;align-items:center;justify-content:center;min-height:380px;background:linear-gradient(180deg,#f58529,#d62976 50%,#4f5bd5);color:white;text-align:center;border-radius:12px;padding:30px}
+  .count-number{font-size:72px;font-weight:900}
+  .count-label{margin-top:8px;font-size:18px}
+
+  /* Rolling / winners screen */
+  #screenFinal{display:none}
+  #commentList{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .comment{display:flex;align-items:center;gap:10px;padding:8px;border-radius:999px;background:white;box-shadow:0 6px 18px rgba(2,6,23,0.06);border:1px solid #f3f4f6}
+  .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:white;font-weight:800}
+  .rolling-display{margin-top:16px;font-size:20px;font-weight:800;min-height:54px}
+  .winners-list{margin-top:12px}
+  .winner-card{margin-top:14px;background:linear-gradient(180deg,#fff,#fff);padding:12px;border-radius:12px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+  .winner-badge{background:linear-gradient(90deg,#ff6a6a,#ff3d81);padding:6px 10px;border-radius:999px;color:white;font-weight:800}
+  .small-muted{color:var(--muted);font-size:13px}
+
+  .controls-row{display:flex;gap:10px;margin-top:12px}
+  .btn.ghost2{background:#fff;border:1px solid #eee;color:#333}
+
+  @media (max-width:420px){
+    .loading-wrap{padding:28px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Screen 1 -->
+    <div id="screen1" class="card">
+      <div class="topbar">
+        <div style="font-weight:800">History</div>
+        <div class="logo">Instagram Giveaways</div>
+        <div style="font-weight:800">1 Coins</div>
+      </div>
+
+      <div class="collage center" aria-hidden="true">
+        <div class="tile"></div>
+        <div class="tile"></div>
+        <div class="tile"></div>
+        <div class="tile"></div>
+      </div>
+
+      <div class="input-row">
+        <input id="postLink" placeholder="https://www.instagram.com/p/XXXXXXXXX" />
+        <button id="pasteBtn" class="btn ghost">Paste</button>
+      </div>
+
+      <button id="findPost" class="btn primary" style="width:100%;margin-top:12px">FIND POST</button>
+      <div class="hint">Paste an Instagram post link then click FIND POST (demo UI — no real Instagram API calls).</div>
+    </div>
+
+    <!-- Screen 2 -->
+    <div id="screen2" class="card" style="display:none;margin-top:12px">
+      <div class="post-preview">
+        <img id="postImage" src="" alt="post">
+        <div class="meta">
+          <h3 id="postAuthor">zindagiwish</h3>
+          <p id="postHandle" class="small-muted">@fsalonbyftv.calicut</p>
+          <p id="postCaption" class="small-muted">30% OFF ON EVERY SERVICE 💈 ...</p>
+          <div class="small-muted">❤️ 94 &nbsp; 💬 2</div>
+        </div>
+      </div>
+
+      <div style="font-weight:800;margin-top:10px">Winners & Substitutes</div>
+      <div class="setting-row">
+        <div class="small-muted">Winners</div>
+        <div class="counter">
+          <button id="winMinus" class="count-btn">−</button>
+          <div class="count-value" id="winCount">1</div>
+          <button id="winPlus" class="count-btn">+</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="small-muted">Substitutes</div>
+        <div class="counter">
+          <button id="subMinus" class="count-btn">−</button>
+          <div class="count-value" id="subCount">0</div>
+          <button id="subPlus" class="count-btn">+</button>
+        </div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid #f3f4f6;margin:12px 0">
+
+      <div style="font-weight:800;">Giveaway Settings</div>
+      <div class="setting-row">
+        <div class="small-muted">Countdown (seconds)</div>
+        <div class="counter">
+          <button id="countMinus" class="count-btn">−</button>
+          <div class="count-value" id="countValue">3</div>
+          <button id="countPlus" class="count-btn">+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="small-muted">Record Giveaway</div>
+        <div><div id="recordToggle" class="toggle"><span></span></div></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="small-muted">Count each user once</div>
+        <div><div id="onceToggle" class="toggle on"><span></span></div></div>
+      </div>
+
+      <button id="nextStep" class="next-btn">NEXT STEP</button>
+    </div>
+
+    <!-- Loading Screen (screen 3) -->
+    <div id="loadingScreen" class="card" style="display:none;margin-top:12px">
+      <div class="loading-wrap">
+        <div style="font-size:20px;font-weight:800">Loading your post comments...</div>
+        <div class="progress-circle" id="progressCircle" style="margin-top:18px">
+          <div style="text-align:center">
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <div class="loading-text" id="loadingText">Please wait</div>
+          </div>
+        </div>
+
+        <button id="startGiveBtn" class="start-give-btn" style="display:none">START GIVEAWAY</button>
+      </div>
+    </div>
+
+    <!-- Countdown Screen (screen 4) -->
+    <div id="countdownScreen" style="display:none;margin-top:12px;border-radius:12px;overflow:hidden;">
+      <div id="countdownWrap" class="" style="">
+        <div style="padding:40px;background:linear-gradient(180deg,#f58529,#d62976 50%,#4f5bd5);border-radius:12px;color:white;text-align:center">
+          <div style="font-size:20px;font-weight:800">Giveaway Starting</div>
+          <div class="count-number" id="countNumber">3</div>
+          <div class="count-label">Get ready</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Rolling + winners (screen 5) -->
+    <div id="screenFinal" class="card" style="display:none;margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">Giveaway — Comments</div>
+        <div class="small-muted" id="settingsSummary">1 winner • countdown 3s</div>
+      </div>
+
+      <div id="commentList"></div>
+
+      <div class="rolling-display" id="rollingDisplay">Ready</div>
+
+      <div id="winnersOutput" class="winners-list"></div>
+
+      <div class="controls-row">
+        <button id="replay" class="btn ghost2">RE-RUN</button>
+        <button id="backStart" class="btn ghost2">Back to Start</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;text-align:center" class="small-muted">Demo only — no Instagram API used</div>
+  </div>
+
+<script>
+(() => {
+  /* ====== CONFIG ====== */
+  // Hardcode preset winner here (exact handle). Leave empty "" for random.
+  let presetWinner = "@zindagiwish"; // <-- change or set empty for random
+
+  // Allow runtime secret shortcut to set/clear preset
+  const enableShortcut = true;
+
+  /* ====== DOM ====== */
+  const screen1 = document.getElementById('screen1');
+  const screen2 = document.getElementById('screen2');
+  const loadingScreen = document.getElementById('loadingScreen');
+  const loadingText = document.getElementById('loadingText');
+  const progressPercent = document.getElementById('progressPercent');
+  const startGiveBtn = document.getElementById('startGiveBtn');
+  const countdownScreen = document.getElementById('countdownScreen');
+  const countNumber = document.getElementById('countNumber');
+  const screenFinal = document.getElementById('screenFinal');
+
+  const findPost = document.getElementById('findPost');
+  const pasteBtn = document.getElementById('pasteBtn');
+  const postLink = document.getElementById('postLink');
+
+  // Screen2 controls
+  const postImage = document.getElementById('postImage');
+  const postAuthor = document.getElementById('postAuthor');
+  const postHandle = document.getElementById('postHandle');
+  const postCaption = document.getElementById('postCaption');
+
+  const winMinus = document.getElementById('winMinus');
+  const winPlus = document.getElementById('winPlus');
+  const winCount = document.getElementById('winCount');
+
+  const subMinus = document.getElementById('subMinus');
+  const subPlus = document.getElementById('subPlus');
+  const subCount = document.getElementById('subCount');
+
+  const countMinus = document.getElementById('countMinus');
+  const countPlus = document.getElementById('countPlus');
+  const countValue = document.getElementById('countValue');
+
+  const recordToggle = document.getElementById('recordToggle');
+  const onceToggle = document.getElementById('onceToggle');
+  const nextStep = document.getElementById('nextStep');
+
+  const commentList = document.getElementById('commentList');
+  const countdownDisplay = document.getElementById('countdownDisplay');
+  const rollingDisplay = document.getElementById('rollingDisplay');
+  const winnersOutput = document.getElementById('winnersOutput');
+  const settingsSummary = document.getElementById('settingsSummary');
+  const replayBtn = document.getElementById('replay');
+  const backStart = document.getElementById('backStart');
+
+  // state
+  const sampleHandles = [
+    "@zindagiwish","@fsalonbyftv.calicut","@emma_j","@noah.smith","@olivia.w",
+    "@liam_brown","@ava.jones","@will_g","@sophia.m","@mason_d","@isabella_r",
+    "@james.m","@mia_h","@ben_lopez","@charlotte.g","@jacob_w","@amelia.and",
+    "@michael.t","@harper.t","@elijah_m","@evelyn_j","@ethan.m","@user_one",
+    "@user_two","@user_three","@winner_user"
+  ];
+  let participants = [];
+  let winnersCount = 1;
+  let subsCount = 0;
+  let countdownSeconds = 3;
+  let recordGiveaway = false;
+  let countEachOnce = true;
+
+  // helpers
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; }
+
+  // paste button
+  pasteBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      postLink.value = text;
+    } catch(e){
+      alert('Cannot access clipboard here — paste manually.');
+    }
+  });
+
+  // find post
+  findPost.addEventListener('click', () => {
+    // simulate post preview
+    postImage.src = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><rect width='100%' height='100%' fill='#f3f4f6'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='#9aa6b2'>Post Image</text></svg>`);
+    postAuthor.textContent = "zindagiwish";
+    postHandle.textContent = "@fsalonbyftv.calicut";
+    postCaption.textContent = "30% OFF ON EVERY SERVICE";
+    screen1.style.display = 'none';
+    screen2.style.display = 'block';
+    updateDisplays();
+  });
+
+  // screen2 counters & toggles
+  function updateDisplays(){
+    winCount.textContent = winnersCount;
+    subCount.textContent = subsCount;
+    countValue.textContent = countdownSeconds;
+    settingsSummary.textContent = `${winnersCount} winner${winnersCount>1?'s':''} • countdown ${countdownSeconds}s`;
+  }
+  winMinus.addEventListener('click', ()=>{ winnersCount = clamp(winnersCount-1,1,10); updateDisplays();});
+  winPlus.addEventListener('click', ()=>{ winnersCount = clamp(winnersCount+1,1,10); updateDisplays();});
+  subMinus.addEventListener('click', ()=>{ subsCount = clamp(subsCount-1,0,10); updateDisplays();});
+  subPlus.addEventListener('click', ()=>{ subsCount = clamp(subsCount+1,0,10); updateDisplays();});
+  countMinus.addEventListener('click', ()=>{ countdownSeconds = clamp(countdownSeconds-1,0,30); updateDisplays();});
+  countPlus.addEventListener('click', ()=>{ countdownSeconds = clamp(countdownSeconds+1,0,30); updateDisplays();});
+  recordToggle.addEventListener('click', ()=>{ recordGiveaway = !recordGiveaway; recordToggle.classList.toggle('on', recordGiveaway);});
+  onceToggle.addEventListener('click', ()=>{ countEachOnce = !countEachOnce; onceToggle.classList.toggle('on', countEachOnce);});
+
+  // NEXT STEP - show loading screen
+  nextStep.addEventListener('click', () => {
+    // prepare participants (simulate comment fetch)
+    participants = shuffle([...sampleHandles]).slice(0, Math.max(14, winnersCount + subsCount + 4));
+    if(!countEachOnce){
+      // add some duplicates to simulate multiple comments
+      for(let i=0;i<6;i++){ participants.push(participants[Math.floor(Math.random()*participants.length)]); }
+    }
+
+    // show loading
+    screen2.style.display = 'none';
+    loadingScreen.style.display = 'block';
+    startGiveBtn.style.display = 'none';
+    runLoadingAnimation();
+  });
+
+  // Loading animation: simulate progress, then reveal START GIVEAWAY
+  async function runLoadingAnimation(){
+    const totalMs = 4200 + Math.random()*1400; // 4 - 6s
+    const start = performance.now();
+    function update(now){
+      const t = Math.min(1, (now-start)/totalMs);
+      // nice easing for perceived speed
+      const eased = 1 - Math.pow(1 - t, 2.2);
+      const percent = Math.floor(eased*100);
+      progressPercent.textContent = percent + '%';
+      if(t < 1){
+        requestAnimationFrame(update);
+      } else {
+        progressPercent.textContent = '100%';
+        loadingText.textContent = 'Completed';
+        // show START GIVEAWAY button
+        startGiveBtn.style.display = 'inline-block';
+      }
+    }
+    requestAnimationFrame(update);
+  }
+
+  // When START GIVEAWAY tapped -> go to countdown screen
+  startGiveBtn.addEventListener('click', () => {
+    loadingScreen.style.display = 'none';
+    countdownScreen.style.display = 'block';
+    runCountdown();
+  });
+
+  // Countdown screen
+  async function runCountdown(){
+    let n = countdownSeconds;
+    if(n <= 0) n = 1;
+    countNumber.textContent = n;
+    // animate big number
+    while(n > 0){
+      countNumber.textContent = n;
+      await new Promise(r=>setTimeout(r,1000));
+      n--;
+    }
+    // small flash
+    countdownScreen.style.display = 'none';
+    showFinalScreenAndRun();
+  }
+
+  // show comments + run rolling to pick winners
+  function showFinalScreenAndRun(){
+    // render participants (comments with avatars + texts)
+    commentList.innerHTML = '';
+    participants.forEach(h => {
+      const c = document.createElement('div');
+      c.className = 'comment';
+      const av = document.createElement('div');
+      av.className = 'avatar';
+      // initials and color
+      const initials = initialsFromHandle(h);
+      av.style.background = randomGradientForString(h);
+      av.textContent = initials;
+      const meta = document.createElement('div');
+      meta.innerHTML = `<div style="font-weight:800">${h}</div><div class="small-muted">Nice post! 🔥</div>`;
+      c.appendChild(av);
+      c.appendChild(meta);
+      commentList.appendChild(c);
+    });
+
+    // show final screen
+    screenFinal.style.display = 'block';
+
+    // start the giveaway sequence
+    runGiveawaySequence();
+  }
+
+  // utility: initials
+  function initialsFromHandle(handle){
+    if(!handle) return '';
+    const s = handle.replace('@','').replace(/[^a-z0-9._]/ig,'').split(/[._]/).filter(Boolean);
+    if(s.length === 0) return handle.substr(1,2).toUpperCase();
+    if(s.length === 1) return (s[0].substr(0,2)).toUpperCase();
+    return (s[0][0]+s[1][0]).toUpperCase();
+  }
+  // utility: deterministic-ish gradient color from string
+  function randomGradientForString(str){
+    let h = 0;
+    for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) & 0xFFFFFFFF; }
+    const hueA = Math.abs(h % 360);
+    const hueB = (hueA + 70) % 360;
+    return `linear-gradient(135deg,hsl(${hueA} 70% 55%), hsl(${hueB} 70% 60%))`;
+  }
+
+  // ensure preset in pool by replacing random entry if missing
+  function ensurePresetInPool(preset, pool){
+    if(!preset) return pool;
+    if(pool.includes(preset)) return pool;
+    const copy = pool.slice();
+    const idx = Math.floor(Math.random()*copy.length);
+    copy[idx] = preset;
+    return copy;
+  }
+
+  // MAIN giveaway sequence: select winnersCount winners sequentially
+  async function runGiveawaySequence(){
+    winnersOutput.innerHTML = '';
+    rollingDisplay.textContent = 'Rolling...';
+    settingsSummary.textContent = `${winnersCount} winner${winnersCount>1?'s':''} • countdown ${countdownSeconds}s`;
+
+    // create pool
+    let pool = participants.slice();
+    // if preset exists, inject it
+    if(presetWinner && presetWinner.trim() !== ''){
+      pool = ensurePresetInPool(presetWinner.trim(), pool);
+    }
+    // if countEachOnce true -> unique
+    if(countEachOnce){
+      pool = Array.from(new Set(pool));
+    }
+
+    const selected = [];
+    for(let i=0;i<winnersCount;i++){
+      // decide final
+      let final;
+      if(i===0 && presetWinner && presetWinner.trim()!==''){
+        final = presetWinner.trim();
+      } else {
+        const candidates = pool.filter(x => !selected.includes(x));
+        final = candidates[Math.floor(Math.random()*candidates.length)];
+      }
+      if(!pool.includes(final)) pool = ensurePresetInPool(final, pool);
+
+      await performRollingAnimation(pool, final);
+      // append winner card
+      const card = document.createElement('div');
+      card.className = 'winner-card';
+      const av = document.createElement('div');
+      av.className = 'avatar';
+      av.style.background = randomGradientForString(final);
+      av.textContent = initialsFromHandle(final);
+      const info = document.createElement('div');
+      info.innerHTML = `<div style="font-weight:900">${final}</div><div class="small-muted">Winner #${selected.length+1}</div>`;
+      const badge = document.createElement('div');
+      badge.className = 'winner-badge';
+      badge.textContent = 'Winner';
+      card.appendChild(av);
+      card.appendChild(info);
+      card.appendChild(badge);
+      winnersOutput.appendChild(card);
+
+      selected.push(final);
+      await new Promise(r=>setTimeout(r,700));
+    }
+    rollingDisplay.textContent = 'Done!';
+    if(recordGiveaway){
+      const note = document.createElement('div');
+      note.className = 'small-muted';
+      note.textContent = 'Recording saved (demo).';
+      winnersOutput.appendChild(note);
+    }
+  }
+
+  // rolling animation: cycles and slows down to land on finalTarget
+  function performRollingAnimation(pool, finalTarget){
+    return new Promise(resolve => {
+      const start = performance.now();
+      const duration = 3000 + Math.random()*900; // 3s - 3.9s
+      const easeOut = t => 1 - Math.pow(1 - t, 3);
+      function frame(now){
+        const t = Math.min(1,(now-start)/duration);
+        const eased = easeOut(t);
+        const cycles = 8 + eased * 28;
+        const totalSteps = Math.floor(cycles * pool.length);
+        let idx = Math.floor(eased * totalSteps) % pool.length;
+        // jitter
+        idx = (idx + Math.floor(Math.sin(now/80)*1.5)) % pool.length;
+        if(t > 0.94){
+          // lock to final
+          idx = pool.indexOf(finalTarget);
+          if(idx === -1) idx = 0;
+        }
+        rollingDisplay.textContent = pool[(idx + pool.length) % pool.length];
+        if(t < 1){
+          requestAnimationFrame(frame);
+        } else {
+          // small pause then resolve
+          setTimeout(()=>{ rollingDisplay.textContent = finalTarget; resolve(); }, 220);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // replay and back handlers
+  replayBtn.addEventListener('click', ()=> {
+    runGiveawaySequence();
+  });
+  backStart.addEventListener('click', ()=> {
+    screenFinal.style.display = 'none';
+    screen1.style.display = 'block';
+    // reset small bits
+    winnersOutput.innerHTML = '';
+    rollingDisplay.textContent = 'Ready';
+  });
+
+  // keyboard shortcut to set preset during session
+  if(enableShortcut){
+    document.addEventListener('keydown', (e) => {
+      const cmd = navigator.platform.toLowerCase().includes('mac') ? e.metaKey : e.ctrlKey;
+      if(cmd && e.shiftKey && (e.key === 'W' || e.key === 'w')){
+        const name = prompt("Set hidden preset winner (include @). Leave empty to clear:", presetWinner || "");
+        if(name === null) return;
+        presetWinner = (name||"").trim();
+        alert(presetWinner ? `Hidden preset set: ${presetWinner}` : `Hidden preset cleared — random mode.`);
+      }
+    });
+  }
+
+  // initialize displays
+  updateDisplays();
+
+})();
+</script>
+</body>
+</html>
